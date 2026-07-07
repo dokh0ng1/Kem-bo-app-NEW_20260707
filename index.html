@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kem Bơ - Bán hàng & In tem</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6f4;color:#111;padding-bottom:90px}
+header{background:#0f7a3a;color:white;padding:16px;border-radius:0 0 18px 18px}
+h1{margin:0;font-size:23px}p{margin:6px 0}
+.tabs{display:flex;gap:8px;padding:10px;background:#f4f6f4;position:sticky;top:0;z-index:2}
+.tabs button{flex:1;background:white;color:#111;border:1px solid #ddd}
+.tabs button.active{background:#0f7a3a;color:white}
+button{border:0;border-radius:12px;background:#0f7a3a;color:white;padding:12px;font-weight:bold;font-size:15px}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin:6px 0;font-size:16px}
+.page{display:none;padding:12px}.page.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card,.item{background:white;border:1px solid #ddd;border-radius:15px;padding:12px;margin-bottom:8px}
+.icon{text-align:center;font-size:34px;background:#edf8ef;border-radius:12px;padding:12px;margin-bottom:8px}
+.price{color:#0f7a3a;font-weight:bold;margin:8px 0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.gray{background:#e5e7eb;color:#111}.red{background:#dc2626}.blue{background:#2563eb}
+.quick{background:#fff;color:#0f7a3a;border:1px solid #0f7a3a;padding:9px;font-size:13px}
+.quick.on{background:#0f7a3a;color:white}
+.cartbar{position:fixed;left:10px;right:10px;bottom:10px;background:#111827;color:white;border-radius:18px;padding:12px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.cartbar small{display:block;color:#cbd5e1}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:10;align-items:flex-end}
+.modal.show{display:flex}
+.sheet{background:white;width:100%;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px}
+.total{font-size:22px;font-weight:bold;text-align:right;color:#0f7a3a;margin:12px 0}
+.labelBox{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.label{border:1px dashed #111;border-radius:8px;background:white;text-align:center;padding:8px;min-height:92px}
+.label .shop{font-size:12px;font-weight:bold}
+.label .drink{font-size:15px;font-weight:900;margin:5px 0;text-transform:uppercase}
+.label .meta{font-size:11px}
+.label .note{font-size:12px;border-top:1px dotted #999;margin-top:5px;padding-top:4px;font-weight:bold;white-space:pre-line}
+#printArea{display:none}
+@media(min-width:720px){body{max-width:720px;margin:auto}.cartbar{max-width:700px;margin:auto}}
+@media print{
+  body{background:white;padding:0;margin:0}
+  header,.tabs,.page,.cartbar,.modal{display:none!important}
+  #printArea{display:block!important}
+  .printWrap{display:grid;grid-template-columns:40mm 40mm;gap:2mm;padding:3mm}
+  .printLabel{width:40mm;height:30mm;border:1px solid #000;border-radius:2mm;text-align:center;padding:2mm;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+  .printLabel .shop{font-size:8pt;font-weight:bold}
+  .printLabel .drink{font-size:10pt;font-weight:900;text-transform:uppercase;margin:0.5mm 0}
+  .printLabel .meta{font-size:7pt}
+  .printLabel .note{font-size:7.5pt;border-top:1px dotted #000;margin-top:1mm;padding-top:1mm;font-weight:bold;white-space:pre-line;line-height:1.1}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🥑 Kem Bơ - Bán hàng & In tem</h1>
+<p>Bản in tem có ghi chú yêu cầu khách</p>
+</header>
+
+<div class="tabs">
+<button id="btnSell" class="active" onclick="showPage('sell')">Bán hàng</button>
+<button id="btnOrders" onclick="showPage('orders')">Đơn hàng</button>
+<button id="btnMenu" onclick="showPage('menu')">Thực đơn</button>
+</div>
+
+<div id="sell" class="page active">
+<input id="search" placeholder="Tìm món..." oninput="drawSell()">
+<div id="sellGrid" class="grid"></div>
+</div>
+
+<div id="orders" class="page">
+<div class="card">
+<p>Doanh thu hôm nay</p>
+<h2 id="todayMoney">0 đ</h2>
+<p>Số đơn hôm nay: <b id="todayCount">0</b></p>
+<p>Tổng doanh thu: <b id="allMoney">0 đ</b></p>
+<div class="row">
+<button onclick="exportCSV()">Xuất CSV</button>
+<button class="gray" onclick="backup()">Sao lưu</button>
+</div>
+<input type="file" onchange="restoreData(event)">
+</div>
+<div id="orderList"></div>
+</div>
+
+<div id="menu" class="page">
+<div class="card">
+<h3>Tên quán in trên tem</h3>
+<input id="shopName" oninput="changeShopName()" placeholder="Tên quán">
+</div>
+<div class="card">
+<h3>Thêm món</h3>
+<input id="newName" placeholder="Tên món">
+<input id="newPrice" type="number" placeholder="Giá bán">
+<button onclick="addMenu()">Thêm món</button>
+</div>
+<div id="menuList"></div>
+</div>
+
+<div class="cartbar" onclick="openCart()">
+<div><b>Đơn hiện tại</b><small id="cartText">Chưa có món</small></div>
+<button>Thanh toán</button>
+</div>
+
+<div id="modal" class="modal">
+<div class="sheet">
+<div class="row">
+<h2 id="modalTitle">Thanh toán</h2>
+<button class="gray" onclick="closeModal()">Đóng</button>
+</div>
+<div id="modalBody"></div>
+</div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+var KEY = "kembo_stable_label_v2_note_only";
+var data = null;
+var cart = [];
+var quickNotes = ["Nhiều bơ","Thêm 1 viên kem","Cho thêm đá","Thêm topping"];
+
+function defaultData(){
+  return {
+    shop:"QUÁN KEM BƠ",
+    no:0,
+    menu:[
+      {id:"m1",name:"Kem bơ thường",price:25000},
+      {id:"m2",name:"Kem bơ đặc biệt",price:35000},
+      {id:"m3",name:"Sinh tố bơ",price:30000},
+      {id:"m4",name:"Nước suối",price:10000}
+    ],
+    orders:[]
+  };
+}
+
+var DB_NAME = "kembo_indexeddb_v1";
+var STORE_NAME = "appdata";
+var DATA_ID = "main";
+
+function openDB(){
+  return new Promise(function(resolve,reject){
+    var req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = function(e){
+      var db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE_NAME)){
+        db.createObjectStore(STORE_NAME, {keyPath:"id"});
+      }
+    };
+    req.onsuccess = function(e){ resolve(e.target.result); };
+    req.onerror = function(e){ reject(e.target.error); };
+  });
+}
+
+async function loadData(){
+  try{
+    var db = await openDB();
+    return await new Promise(function(resolve,reject){
+      var tx = db.transaction(STORE_NAME, "readonly");
+      var store = tx.objectStore(STORE_NAME);
+      var req = store.get(DATA_ID);
+      req.onsuccess = function(){
+        var record = req.result;
+        if(record && record.value && record.value.menu && record.value.orders){
+          resolve(record.value);
+        }else{
+          resolve(defaultData());
+        }
+      };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }catch(e){
+    alert("Không mở được IndexedDB. Hãy mở bằng Safari thường, không dùng chế độ riêng tư.");
+    return defaultData();
+  }
+}
+
+async function save(){
+  try{
+    var db = await openDB();
+    return await new Promise(function(resolve,reject){
+      var tx = db.transaction(STORE_NAME, "readwrite");
+      var store = tx.objectStore(STORE_NAME);
+      store.put({id:DATA_ID, value:data, updatedAt:new Date().toISOString()});
+      tx.oncomplete = function(){ resolve(true); };
+      tx.onerror = function(e){ reject(e.target.error); };
+    });
+  }catch(e){
+    alert("Lưu dữ liệu thất bại. Vui lòng sao lưu dữ liệu nếu có thể.");
+    return false;
+  }
+}
+function money(n){ return Number(n||0).toLocaleString("vi-VN") + " đ"; }
+function safe(s){
+  return String(s||"").replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c] || c;
+  });
+}
+function orderCode(o){ return "#" + String(o.no || 0).padStart(5,"0"); }
+
+function showPage(id){
+  document.getElementById("sell").className = "page";
+  document.getElementById("orders").className = "page";
+  document.getElementById("menu").className = "page";
+  document.getElementById(id).className = "page active";
+  document.getElementById("btnSell").className = "";
+  document.getElementById("btnOrders").className = "";
+  document.getElementById("btnMenu").className = "";
+  if(id==="sell") document.getElementById("btnSell").className = "active";
+  if(id==="orders") document.getElementById("btnOrders").className = "active";
+  if(id==="menu") document.getElementById("btnMenu").className = "active";
+  drawAll();
+}
+
+function drawSell(){
+  var q = document.getElementById("search").value.toLowerCase();
+  var html = "";
+  for(var i=0;i<data.menu.length;i++){
+    var m = data.menu[i];
+    if(m.name.toLowerCase().indexOf(q) >= 0){
+      html += '<div class="card" onclick="addToCart(\''+m.id+'\')">';
+      html += '<div class="icon">🥑</div><b>'+safe(m.name)+'</b>';
+      html += '<div class="price">'+money(m.price)+'</div><button>Chọn</button></div>';
+    }
+  }
+  document.getElementById("sellGrid").innerHTML = html;
+}
+
+function addToCart(id){
+  var m = null;
+  for(var i=0;i<data.menu.length;i++){ if(data.menu[i].id===id) m=data.menu[i]; }
+  if(!m) return;
+  cart.push({lineId:"l"+Date.now()+Math.random(),id:m.id,name:m.name,price:m.price,qty:1,note:""});
+  drawCartText();
+}
+
+function drawCartText(){
+  var q=0,t=0;
+  for(var i=0;i<cart.length;i++){ q+=cart[i].qty; t+=cart[i].qty*cart[i].price; }
+  document.getElementById("cartText").innerHTML = q ? (q+" món • "+money(t)) : "Chưa có món";
+}
+
+function openCart(){
+  document.getElementById("modal").className = "modal show";
+  document.getElementById("modalTitle").innerHTML = "Thanh toán";
+  drawCartModal();
+}
+function closeModal(){ document.getElementById("modal").className = "modal"; }
+
+function changeQty(lineId,delta){
+  for(var i=0;i<cart.length;i++){
+    if(cart[i].lineId===lineId){
+      cart[i].qty += delta;
+      if(cart[i].qty<=0){ cart.splice(i,1); }
+      break;
+    }
+  }
+  drawCartText(); drawCartModal();
+}
+
+function changeNote(lineId,value){
+  for(var i=0;i<cart.length;i++){ if(cart[i].lineId===lineId){ cart[i].note=value; } }
+}
+
+function addQuickNote(lineId,note){
+  for(var i=0;i<cart.length;i++){
+    if(cart[i].lineId===lineId){
+      var current = cart[i].note || "";
+      if(current.indexOf(note) >= 0){
+        cart[i].note = current.split("\n").filter(function(x){return x!==note}).join("\n");
+      }else{
+        cart[i].note = current ? current + "\n" + note : note;
+      }
+      break;
+    }
+  }
+  drawCartModal();
+}
+
+function quickButtons(lineId,noteText){
+  var html = '<div class="row" style="flex-wrap:wrap;display:flex">';
+  for(var i=0;i<quickNotes.length;i++){
+    var n = quickNotes[i];
+    var on = (noteText||"").indexOf(n)>=0 ? " on" : "";
+    html += '<button class="quick'+on+'" onclick="addQuickNote(\''+lineId+'\',\''+n+'\')">'+n+'</button>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function drawCartModal(){
+  var html = "", total = 0;
+  if(cart.length===0){ html += "<p>Chưa có món.</p>"; }
+  for(var i=0;i<cart.length;i++){
+    var c = cart[i]; total += c.qty*c.price;
+    html += '<div class="item">';
+    html += '<b>'+safe(c.name)+'</b><p>'+money(c.price)+' x '+c.qty+'</p>';
+    html += '<div class="row"><button class="gray" onclick="changeQty(\''+c.lineId+'\',-1)">-</button><button class="gray" onclick="changeQty(\''+c.lineId+'\',1)">+</button></div>';
+    html += '<p><b>Ghi chú in trên tem:</b></p>';
+    html += quickButtons(c.lineId,c.note);
+    html += '<input placeholder="Ghi chú khác..." value="'+safe(c.note)+'" oninput="changeNote(\''+c.lineId+'\',this.value)">';
+    html += '</div>';
+  }
+  html += '<div class="total">Tổng: '+money(total)+'</div>';
+  html += '<button style="width:100%" onclick="saveOrder(false)">Lưu đơn</button>';
+  html += '<button class="blue" style="width:100%;margin-top:8px" onclick="saveOrder(true)">Lưu đơn & In tem</button>';
+  html += '<button class="red" style="width:100%;margin-top:8px" onclick="clearCart()">Xóa đơn</button>';
+  document.getElementById("modalBody").innerHTML = html;
+}
+
+function clearCart(){ cart = []; drawCartText(); closeModal(); }
+
+async function saveOrder(printNow){
+  if(cart.length===0){ alert("Chưa có món"); return; }
+  var total = 0;
+  for(var i=0;i<cart.length;i++){ total += cart[i].qty*cart[i].price; }
+  data.no += 1;
+  var order = { id:"o"+Date.now(), no:data.no, time:new Date().toISOString(), items:JSON.parse(JSON.stringify(cart)), total:total };
+  data.orders.unshift(order);
+  var ok = await save();
+  if(!ok){ return; }
+  cart = []; drawAll(); closeModal();
+  if(printNow){ showLabels(order.id); } else { alert("Đã lưu đơn " + orderCode(order)); }
+}
+
+function drawOrders(){
+  var today = new Date().toISOString().slice(0,10);
+  var todayMoney=0, todayCount=0, allMoney=0, html = "";
+  for(var i=0;i<data.orders.length;i++){
+    var o = data.orders[i];
+    allMoney += o.total;
+    if(o.time.slice(0,10)===today){ todayMoney += o.total; todayCount += 1; }
+    var list = "";
+    for(var j=0;j<o.items.length;j++){ list += safe(o.items[j].name)+" x "+o.items[j].qty+"<br>"; }
+    html += '<div class="item"><b>Đơn '+orderCode(o)+'</b>';
+    html += '<p>'+new Date(o.time).toLocaleString("vi-VN")+'</p><p>'+list+'</p><h3>'+money(o.total)+'</h3>';
+    html += '<div class="row"><button class="blue" onclick="showLabels(\''+o.id+'\')">In tem</button><button class="gray" onclick="viewOrder(\''+o.id+'\')">Xem</button></div></div>';
+  }
+  document.getElementById("todayMoney").innerHTML = money(todayMoney);
+  document.getElementById("todayCount").innerHTML = todayCount;
+  document.getElementById("allMoney").innerHTML = money(allMoney);
+  document.getElementById("orderList").innerHTML = html || "<p>Chưa có đơn.</p>";
+}
+
+function findOrder(id){ for(var i=0;i<data.orders.length;i++){ if(data.orders[i].id===id) return data.orders[i]; } return null; }
+
+function makeLabels(order){
+  var arr = [];
+  for(var i=0;i<order.items.length;i++){
+    var it = order.items[i];
+    for(var n=1;n<=it.qty;n++){
+      arr.push({drink:it.name,note:it.note||""});
+    }
+  }
+  return arr;
+}
+
+function labelHtml(l,o,cls){
+  var h = '<div class="'+cls+'">';
+  h += '<div class="shop">'+safe(data.shop)+'</div>';
+  h += '<div class="drink">'+safe(l.drink)+'</div>';
+  h += '<div class="meta">Đơn '+orderCode(o)+' • '+new Date(o.time).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})+'</div>';
+  if(l.note){ h += '<div class="note">'+safe(l.note)+'</div>'; }
+  else { h += '<div class="note">Ghi chú: Không</div>'; }
+  h += '</div>';
+  return h;
+}
+
+function showLabels(id){
+  var o = findOrder(id); if(!o) return;
+  var labels = makeLabels(o);
+  var html = '<p>Mỗi ly là 1 tem riêng. Nội dung <b>Tem 1/1</b> đã được bỏ, thay bằng ghi chú yêu cầu của khách.</p><div class="labelBox">';
+  for(var i=0;i<labels.length;i++){ html += labelHtml(labels[i],o,"label"); }
+  html += '</div><button class="blue" style="width:100%;margin-top:12px" onclick="printLabels(\''+id+'\')">In tem / Lưu PDF</button>';
+  document.getElementById("modalTitle").innerHTML = "Tem dán ly - Đơn "+orderCode(o);
+  document.getElementById("modalBody").innerHTML = html;
+  document.getElementById("modal").className = "modal show";
+}
+
+function printLabels(id){
+  var o = findOrder(id); if(!o) return;
+  var labels = makeLabels(o);
+  var html = '<div class="printWrap">';
+  for(var i=0;i<labels.length;i++){ html += labelHtml(labels[i],o,"printLabel"); }
+  html += '</div>';
+  document.getElementById("printArea").innerHTML = html;
+  setTimeout(function(){ window.print(); },300);
+}
+
+function viewOrder(id){
+  var o = findOrder(id); if(!o) return;
+  var html = '<p>'+new Date(o.time).toLocaleString("vi-VN")+'</p>';
+  for(var i=0;i<o.items.length;i++){
+    var it=o.items[i];
+    html += '<p>'+safe(it.name)+' x '+it.qty+' = '+money(it.price*it.qty)+'</p>';
+    if(it.note){ html += '<p><b>Ghi chú:</b><br>'+safe(it.note)+'</p>'; }
+  }
+  html += '<div class="total">Tổng: '+money(o.total)+'</div><button class="blue" style="width:100%" onclick="showLabels(\''+id+'\')">In tem</button>';
+  document.getElementById("modalTitle").innerHTML = "Chi tiết đơn "+orderCode(o);
+  document.getElementById("modalBody").innerHTML = html;
+  document.getElementById("modal").className = "modal show";
+}
+
+function drawMenu(){
+  document.getElementById("shopName").value = data.shop;
+  var html = "";
+  for(var i=0;i<data.menu.length;i++){
+    var m = data.menu[i];
+    html += '<div class="item"><b>'+safe(m.name)+'</b><p>'+money(m.price)+'</p><button class="red" onclick="deleteMenu(\''+m.id+'\')">Xóa</button></div>';
+  }
+  document.getElementById("menuList").innerHTML = html;
+}
+function changeShopName(){ data.shop = document.getElementById("shopName").value; save(); }
+function addMenu(){
+  var name = document.getElementById("newName").value.trim();
+  var price = Number(document.getElementById("newPrice").value);
+  if(!name || price<=0){ alert("Nhập tên món và giá bán"); return; }
+  data.menu.push({id:"m"+Date.now(),name:name,price:price}); save();
+  document.getElementById("newName").value = ""; document.getElementById("newPrice").value = ""; drawAll();
+}
+function deleteMenu(id){
+  if(!confirm("Xóa món này?")) return;
+  var arr = [];
+  for(var i=0;i<data.menu.length;i++){ if(data.menu[i].id!==id) arr.push(data.menu[i]); }
+  data.menu = arr; save(); drawAll();
+}
+
+function exportCSV(){
+  var rows = [["Mã đơn","Thời gian","Món","Ghi chú","Tổng tiền"]];
+  for(var i=0;i<data.orders.length;i++){
+    var o=data.orders[i], items=[], notes=[];
+    for(var j=0;j<o.items.length;j++){ items.push(o.items[j].name+" x "+o.items[j].qty); if(o.items[j].note) notes.push(o.items[j].name+": "+o.items[j].note); }
+    rows.push([orderCode(o),new Date(o.time).toLocaleString("vi-VN"),items.join("; "),notes.join(" | "),o.total]);
+  }
+  var csv = "\ufeff" + rows.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g,'""') + '"'; }).join(","); }).join("\n");
+  download(csv,"doanh_thu_kem_bo.csv","text/csv");
+}
+function backup(){ download(JSON.stringify(data,null,2),"sao_luu_kem_bo.json","application/json"); }
+function restoreData(e){
+  var file = e.target.files[0]; if(!file) return;
+  var r = new FileReader();
+  r.onload = async function(){
+    try{
+      var d = JSON.parse(r.result);
+      if(!d.menu || !d.orders) throw new Error();
+      data = d; if(!data.shop) data.shop="QUÁN KEM BƠ"; if(!data.no) data.no=0;
+      await save(); drawAll(); alert("Đã khôi phục dữ liệu");
+    }catch(err){ alert("File sao lưu không hợp lệ"); }
+  };
+  r.readAsText(file);
+}
+function download(content,name,type){
+  var blob = new Blob([content],{type:type});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+function drawAll(){ drawSell(); drawCartText(); drawOrders(); drawMenu(); }
+
+async function initApp(){
+  data = await loadData();
+  drawAll();
+}
+initApp();
+</script>
+</body>
+</html>
